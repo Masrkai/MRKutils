@@ -33,7 +33,13 @@ def main(argv: list[str] | None = None) -> int:
     print(f"URL: {url}")
     if not args.no_open:
         threading.Timer(0.6, lambda: webbrowser.open(url)).start()
-    uvicorn.run(app, host=args.host, port=args.port, log_level="warning")
+    uvicorn.run(
+        app,
+        host=args.host,
+        port=args.port,
+        log_level="warning",
+        timeout_graceful_shutdown=1,
+    )
     return 0
 
 

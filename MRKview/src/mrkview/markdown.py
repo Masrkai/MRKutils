@@ -29,6 +29,7 @@ class MarkdownPage:
     frontmatter: FrontMatter
     html: str
     title: str
+    has_mermaid: bool = False
 
 
 def parse_frontmatter(text: str) -> tuple[FrontMatter, str]:
@@ -71,17 +72,21 @@ def _add_ids(html: str) -> str:
     return HEADING_RE.sub(repl, html)
 
 
-def _rewrite_mermaid(html: str) -> str:
+def _rewrite_mermaid(html: str) -> tuple[str, bool]:
+    found = False
+
     def repl(m: re.Match[str]) -> str:
+        nonlocal found
         attrs = m.group("attrs") + " " + m.group("cattrs")
         lang_m = LANG_RE.search(attrs)
         lang = (lang_m.group(1) or lang_m.group(2) or "").lower() if lang_m else ""
         code = unescape(m.group("code"))
         if lang == "mermaid":
+            found = True
             return f'<pre class="mermaid">{escape(code)}</pre>'
         return m.group(0)
 
-    return PRE_CODE_RE.sub(repl, html)
+    return PRE_CODE_RE.sub(repl, html), found
 
 
 def _is_relative_url(url: str) -> bool:
@@ -144,8 +149,8 @@ def render_markdown(text: str, *, fallback_title: str, current_rel: str = "") ->
     fm, body = parse_frontmatter(text)
     html = cmarkgfm.github_flavored_markdown_to_html(body, options=OPTS)
     html = _add_ids(html)
-    html = _rewrite_mermaid(html)
+    html, has_mermaid = _rewrite_mermaid(html)
     if current_rel:
         html = _rewrite_relative_urls(html, current_rel)
     title = fm.title or fallback_title
-    return MarkdownPage(body=body, frontmatter=fm, html=html, title=title)
+    return MarkdownPage(body=body, frontmatter=fm, html=html, title=title, has_mermaid=has_mermaid)

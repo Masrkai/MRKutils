@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -11,7 +12,10 @@ SRC = ROOT / "src"
 
 def run_check(*args: str, cwd: Path | None = None) -> subprocess.CompletedProcess[str]:
     cmd = [sys.executable, "-m", "mrkverify.cli", "check", *args]
-    return subprocess.run(cmd, cwd=cwd or ROOT, capture_output=True, text=True, env={**dict(__import__('os').environ), "PYTHONPATH": str(SRC)})
+    env = os.environ.copy()
+    existing = env.get("PYTHONPATH", "")
+    env["PYTHONPATH"] = str(SRC) + (os.pathsep + existing if existing else "")
+    return subprocess.run(cmd, cwd=cwd or ROOT, capture_output=True, text=True, env=env)
 
 
 def write(p: Path, text: str) -> Path:

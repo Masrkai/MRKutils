@@ -5,12 +5,21 @@ from html import escape
 from .markdown import MarkdownPage
 
 
-def render_page(*, page: MarkdownPage, docs: list[str], current: str, root_name: str) -> str:
+def render_page(
+    *, page: MarkdownPage, docs: list[str], current: str, root_name: str, mermaid_url: str | None = None
+) -> str:
     nav_items = []
     for doc in docs:
         cls = " class=\"active\"" if doc == current else ""
         nav_items.append(f'<li{cls}><a href="/view/{escape(doc, quote=True)}">{escape(doc)}</a></li>')
     nav_html = "\n".join(nav_items) if nav_items else '<li class="muted">(no markdown files)</li>'
+
+    mermaid_html = ""
+    if page.has_mermaid and mermaid_url:
+        mermaid_html = (
+            f'  <script src="{escape(mermaid_url, quote=True)}"></script>\n'
+            "  <script>mermaid.initialize({ startOnLoad: true, securityLevel: 'strict' });</script>\n"
+        )
 
     return f"""<!doctype html>
 <html lang=\"en\">
@@ -61,9 +70,7 @@ def render_page(*, page: MarkdownPage, docs: list[str], current: str, root_name:
       <article class=\"markdown-body\">{page.html}</article>
     </main>
   </div>
-  <script src=\"/static/mermaid.min.js\"></script>
-  <script>mermaid.initialize({{ startOnLoad: true, securityLevel: 'strict' }});</script>
-  <script>
+{mermaid_html}  <script>
     const es = new EventSource('/events');
     es.addEventListener('reload', () => window.location.reload());
   </script>

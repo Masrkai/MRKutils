@@ -18,6 +18,12 @@ STATIC_DIR = Path(__file__).resolve().parent / "static"
 
 def create_app(config: ServeConfig) -> FastAPI:
     broker = ChangeBroker()
+    mermaid_path = STATIC_DIR / "mermaid.min.js"
+    try:
+        mermaid_version = int(mermaid_path.stat().st_mtime)
+    except OSError:
+        mermaid_version = 0
+    mermaid_url = f"/static/mermaid.min.js?v={mermaid_version}"
 
     @asynccontextmanager
     async def lifespan(_app: FastAPI):
@@ -38,7 +44,7 @@ def create_app(config: ServeConfig) -> FastAPI:
             raise HTTPException(status_code=404)
         if not path.exists() or not path.is_file():
             raise HTTPException(status_code=404)
-        return FileResponse(path)
+        return FileResponse(path, headers={"Cache-Control": "public, max-age=31536000, immutable"})
 
     @app.get("/events")
     async def events():
@@ -57,7 +63,11 @@ def create_app(config: ServeConfig) -> FastAPI:
             return HTMLResponse(render_empty(config.root_dir.name))
         rel, text = read_markdown(config, default)
         page = render_markdown(text, fallback_title=Path(rel).name, current_rel=rel)
-        return HTMLResponse(render_page(page=page, docs=docs, current=rel, root_name=config.root_dir.name))
+        return HTMLResponse(
+            render_page(
+                page=page, docs=docs, current=rel, root_name=config.root_dir.name, mermaid_url=mermaid_url
+            )
+        )
 
     @app.get("/view/{doc_path:path}", response_class=HTMLResponse)
     async def view(doc_path: str):
@@ -69,7 +79,11 @@ def create_app(config: ServeConfig) -> FastAPI:
         except Forbidden as e:
             raise HTTPException(status_code=403, detail=str(e)) from e
         page = render_markdown(text, fallback_title=Path(rel).name, current_rel=rel)
-        return HTMLResponse(render_page(page=page, docs=docs, current=rel, root_name=config.root_dir.name))
+        return HTMLResponse(
+            render_page(
+                page=page, docs=docs, current=rel, root_name=config.root_dir.name, mermaid_url=mermaid_url
+            )
+        )
 
     @app.get("/asset/{asset_path:path}")
     async def asset(asset_path: str):

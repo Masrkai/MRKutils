@@ -28,9 +28,6 @@ build-backend = "hatchling.build"
 [tool.hatch.build.targets.wheel]
 packages = ["src/mrkview"]
 
-[tool.hatch.build.targets.wheel.force-include]
-"src/mrkview/static" = "mrkview/static"
-
 [tool.hatch.build]
 include = [
   "src/mrkview/**",
