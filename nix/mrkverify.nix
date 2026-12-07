@@ -1,16 +1,16 @@
-{ lib, python3Packages }:
+{ lib, pythonPackages }:
 
-python3Packages.buildPythonApplication {
+pythonPackages.buildPythonApplication {
   pname = "mrkverify";
   version = "0.1.0";
   src = ../MRKverify;
   pyproject = true;
 
-  build-system = [ python3Packages.hatchling ];
+  build-system = [ pythonPackages.hatchling ];
 
-  dependencies = [ python3Packages.pyyaml ];
+  dependencies = [ pythonPackages.pyyaml ];
 
-  nativeCheckInputs = [ python3Packages.pytestCheckHook ];
+  nativeCheckInputs = [ pythonPackages.pytestCheckHook ];
 
   pythonImportsCheck = [ "mrkverify" ];
 

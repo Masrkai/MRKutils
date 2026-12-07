@@ -14,9 +14,10 @@
     {
       packages = forAllSystems (pkgs:
         let
+          py = import ./nix/python.nix { inherit pkgs; };
           mrkcompile = pkgs.callPackage ./nix/mrkcompile.nix { };
-          mrkverify = pkgs.callPackage ./nix/mrkverify.nix { };
-          mrkview = pkgs.callPackage ./nix/mrkview.nix { };
+          mrkverify = pkgs.callPackage ./nix/mrkverify.nix { pythonPackages = py.packages; };
+          mrkview = pkgs.callPackage ./nix/mrkview.nix { pythonPackages = py.packages; };
         in
         {
           inherit mrkcompile mrkverify mrkview;
@@ -42,29 +43,33 @@
           default = mkApp self.packages.${system}.mrkverify "mrkverify";
         });
 
-      devShells = forAllSystems (pkgs: {
-        default = pkgs.mkShell {
-          packages = [
-            pkgs.pandoc
-            pkgs.typst
-            pkgs.curl
-            pkgs.mermaid-cli
-            pkgs.python311
-            pkgs.uv
-            pkgs.ruff
-            pkgs.python311Packages.pytest
-            pkgs.python311Packages.httpx
-            pkgs.python311Packages.pyyaml
-            pkgs.python311Packages.cmarkgfm
-            pkgs.python311Packages.fastapi
-            pkgs.python311Packages.uvicorn
-            pkgs.python311Packages.watchfiles
-          ];
-          shellHook = ''
-            echo "MRKutils dev shell: pandoc/typst/mermaid-cli/python/uv available"
-          '';
-        };
-      });
+      devShells = forAllSystems (pkgs:
+        let
+          py = import ./nix/python.nix { inherit pkgs; };
+        in
+        {
+          default = pkgs.mkShell {
+            packages = [
+              pkgs.pandoc
+              pkgs.typst
+              pkgs.curl
+              pkgs.mermaid-cli
+              py.interpreter
+              pkgs.uv
+              pkgs.ruff
+              py.packages.pytest
+              py.packages.httpx
+              py.packages.pyyaml
+              py.packages.cmarkgfm
+              py.packages.fastapi
+              py.packages.uvicorn
+              py.packages.watchfiles
+            ];
+            shellHook = ''
+              echo "MRKutils dev shell: pandoc/typst/mermaid-cli/python/uv available"
+            '';
+          };
+        });
 
       checks = forAllSystems (pkgs: {
         inherit (self.packages.${pkgs.system}) mrkcompile mrkverify mrkview;

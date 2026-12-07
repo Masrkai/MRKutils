@@ -1,14 +1,14 @@
-{ lib, python3Packages }:
+{ lib, pythonPackages }:
 
-python3Packages.buildPythonApplication {
+pythonPackages.buildPythonApplication {
   pname = "mrkview";
   version = "0.1.0";
   src = ../MRKview;
   pyproject = true;
 
-  build-system = [ python3Packages.hatchling ];
+  build-system = [ pythonPackages.hatchling ];
 
-  dependencies = with python3Packages; [
+  dependencies = with pythonPackages; [
     cmarkgfm
     fastapi
     pyyaml
@@ -16,7 +16,7 @@ python3Packages.buildPythonApplication {
     watchfiles
   ];
 
-  nativeCheckInputs = with python3Packages; [
+  nativeCheckInputs = with pythonPackages; [
     pytestCheckHook
     httpx
   ];
