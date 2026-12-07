@@ -1,0 +1,7 @@
+Mermaid is vendored as a pinned browser asset for MRKview.
+
+Source: https://github.com/mermaid-js/mermaid
+Version: 11.4.1 (vendored file: mermaid.min.js)
+License: MIT (see upstream project LICENSE)
+
+This file is a provenance note for the vendored asset.

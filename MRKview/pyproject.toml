@@ -1,0 +1,49 @@
+[project]
+name = "mrkview"
+version = "0.1.0"
+description = "Browser-based GitHub-flavored Markdown viewer for MRKutils"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+  "cmarkgfm>=2024.11.20",
+  "fastapi>=0.115.12",
+  "pyyaml>=6.0.3",
+  "uvicorn>=0.34.0",
+  "watchfiles>=1.0.5",
+]
+
+[project.scripts]
+mrkview = "mrkview.cli:main"
+
+[dependency-groups]
+dev = [
+  "httpx>=0.28.0",
+  "pytest>=8.0.0",
+]
+
+[build-system]
+requires = ["hatchling>=1.25.0"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/mrkview"]
+
+[tool.hatch.build.targets.wheel.force-include]
+"src/mrkview/static" = "mrkview/static"
+
+[tool.hatch.build]
+include = [
+  "src/mrkview/**",
+]
+
+[tool.hatch.build.targets.sdist]
+include = [
+  "src/mrkview/**",
+  "README.md",
+  "pyproject.toml",
+  "tests/**",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"

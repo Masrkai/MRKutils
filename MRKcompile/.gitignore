@@ -1,0 +1,10 @@
+# Build artifacts and caches
+resolved/
+**/resolved/
+
+# OS metadata
+.DS_Store
+Thumbs.db
+
+# Python caches
+*.pyc

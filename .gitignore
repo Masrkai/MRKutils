@@ -1,0 +1,43 @@
+# OS/editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.pyright/
+dist/
+build/
+
+# MRKutils outputs/caches
+PDF/
+**/PDF/
+.cache/
+**/.cache/
+resolved/
+**/resolved/
+
+# Local env
+.env
+.env.*
+
+# Nix
+result
+result-*
+
+# AI agent planning files
+task_plan.md
+progress.md
+findings.md
+
+# refrence point projects
+*-old/

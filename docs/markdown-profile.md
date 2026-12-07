@@ -1,0 +1,48 @@
+# Markdown Profile (MRKutils)
+
+This document defines the shared Markdown contract used by MRKutils tools. It is the reference for compile/view parity.
+
+## Baseline
+
+- **GitHub-Flavored Markdown (GFM)** is the authoring baseline.
+- Documents should be readable as plain Markdown without the toolchain.
+
+## Supported / expected constructs (shared)
+
+| Construct | Status | Notes |
+|---|---|---|
+| Headings + anchors | supported | GitHub-style anchors; viewers should generate stable anchors. |
+| Paragraphs, emphasis, lists | supported | Standard GFM. |
+| Task lists | supported | `- [ ]` / `- [x]`. |
+| Tables (pipe tables) | supported | Standard pipe tables with `---` separator row. |
+| Fenced code blocks | supported | Language tag used for highlighting when available. |
+| Mermaid fences | supported | ` ```mermaid ` fences rendered as diagrams (compile: mmdc/PDF; view: browser mermaid). |
+| Local images/assets | supported | Relative paths resolved safely; compile rewrites for resolved tree. |
+| Remote images (`http(s)`) | supported | Compile downloads/caches; view may render directly (browser) but must not leak unsafe local files. |
+| YAML front matter | supported | Parsed per `docs/frontmatter-spec.md`; may be used for title/nav/metadata. |
+
+## Compile-only / compile-specific extensions (MRKcompile)
+
+These are recognized by the MRKcompile pipeline:
+
+| Construct | Behavior |
+|---|---|
+| `/toc` | Expanded to Typst TOC by `directives_filter.lua` (also `toc: true` frontmatter). |
+| `/breakpage`, `/newpage`, `/pagebreak` | Expanded to Typst page break. |
+| LaTeX-style math (`$...$`, `$$...$$`) | Handled by pandoc/typst pipeline. |
+| Pandoc/Typst table conversion | Pipe tables converted to native Typst tables by `table_filter.lua`. |
+| Image path rewrite/caching | `asset_path_processor.sh`, `image_processor.sh`. |
+
+MRKview may ignore compile directives visually or render them as plain text in v1; parity for directives is not required unless explicitly implemented.
+
+## Out of scope
+
+- MDX / JSX-in-Markdown.
+- TeX engine ecosystems (xelatex, katex runtime dependency as a required platform choice, etc.).
+- JavaScript-dependent document formats. JS is allowed only as vendored viewer infrastructure (live reload, Mermaid rendering), not in document content.
+
+## Portability rules
+
+- Prefer relative asset paths.
+- Keep sources pristine; tools write derived output to ignored directories (`PDF/`, `.cache/`, `resolved/` when debugging).
+- Use one source of truth per concern (frontmatter spec, compile preamble/metadata, viewer config).
