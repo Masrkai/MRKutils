@@ -1,4 +1,4 @@
-{ lib, pythonPackages }:
+{ lib, pythonPackages, mermaid-cli, makeWrapper }:
 
 pythonPackages.buildPythonApplication {
   pname = "mrkview";
@@ -16,12 +16,18 @@ pythonPackages.buildPythonApplication {
     watchfiles
   ];
 
+  nativeBuildInputs = [ makeWrapper ];
+
   nativeCheckInputs = with pythonPackages; [
     pytestCheckHook
     httpx
   ];
 
   pythonImportsCheck = [ "mrkview" ];
+
+  postFixup = ''
+    wrapProgram $out/bin/mrkview --prefix PATH : ${lib.makeBinPath [ mermaid-cli ]}
+  '';
 
   meta = with lib; {
     description = "MRKutils browser-based GFM Markdown viewer";

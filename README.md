@@ -29,7 +29,7 @@ Not endorsed ecosystems:
 
 - MDX (Markdown with JSX)
 
-> Reason: JS-heavy document formats add complexity and risk surface for documentation. Browser-side JS is allowed only as vendored viewer infrastructure (live reload / Mermaid rendering), not in document content.
+> Reason: JS-heavy document formats add complexity and risk surface for documentation. Browser-side JS is allowed only as viewer infrastructure (live reload), not in document content.
 
 ## Markdown profile
 
@@ -46,6 +46,8 @@ Baseline: GitHub-Flavored Markdown (GFM), with support/expectations for tables, 
    cd MRKview
    uv run mrkview ../MRKcompile/testfiles --no-open
    ```
+
+   Mermaid blocks are rendered server-side and require `mmdc` (see [`MRKview/README.md`](MRKview/README.md)).
 
 3. **Compile PDF**:
 
@@ -96,4 +98,5 @@ Automation boundary: `author`, `created_date`, `last_modified_by`, and `contribu
 - [`AGENTS.md`](AGENTS.md) — instructions for AI agents
 - [`docs/frontmatter-spec.md`](docs/frontmatter-spec.md) — frontmatter schema/policy
 - [`docs/markdown-profile.md`](docs/markdown-profile.md) — Markdown/render/compile contract
+- [`docs/ideas/`](docs/ideas/) — proposed/done ideas and the filename status convention
 - [`MRKcompile/README.md`](MRKcompile/README.md) — compile pipeline details

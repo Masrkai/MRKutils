@@ -1,12 +1,15 @@
 from __future__ import annotations
 
 import re
+import sys
 from dataclasses import dataclass, field
 from html import escape, unescape
 
 import cmarkgfm
 import yaml
 from cmarkgfm.cmark import Options
+
+from .mermaid import MermaidError, MermaidRenderer
 
 OPTS = Options.CMARK_OPT_GITHUB_PRE_LANG | Options.CMARK_OPT_SMART | Options.CMARK_OPT_UNSAFE
 FM_RE = re.compile(r"\A---[ \t]*\r?\n(?P<body>.*?)(?:\r?\n)(?:---|\.\.\.)[ \t]*(?:\r?\n|$)", re.DOTALL)
@@ -29,7 +32,6 @@ class MarkdownPage:
     frontmatter: FrontMatter
     html: str
     title: str
-    has_mermaid: bool = False
 
 
 def parse_frontmatter(text: str) -> tuple[FrontMatter, str]:
@@ -72,21 +74,29 @@ def _add_ids(html: str) -> str:
     return HEADING_RE.sub(repl, html)
 
 
-def _rewrite_mermaid(html: str) -> tuple[str, bool]:
-    found = False
+def _rewrite_mermaid(html: str, mermaid: MermaidRenderer | None) -> str:
+    if mermaid is None:
+        return html
 
     def repl(m: re.Match[str]) -> str:
-        nonlocal found
         attrs = m.group("attrs") + " " + m.group("cattrs")
         lang_m = LANG_RE.search(attrs)
         lang = (lang_m.group(1) or lang_m.group(2) or "").lower() if lang_m else ""
+        if lang != "mermaid":
+            return m.group(0)
         code = unescape(m.group("code"))
-        if lang == "mermaid":
-            found = True
-            return f'<pre class="mermaid">{escape(code)}</pre>'
-        return m.group(0)
+        try:
+            name = mermaid.render(code)
+        except MermaidError as exc:
+            print(f"warning: {exc}", file=sys.stderr)
+            message = escape(str(exc))
+            return f'<div class="mermaid-error" role="alert">Mermaid render failed: {message}</div>'
+        return (
+            f'<figure class="mermaid"><img src="/diagram/{escape(name, quote=True)}"'
+            ' alt="Mermaid diagram" loading="lazy" /></figure>'
+        )
 
-    return PRE_CODE_RE.sub(repl, html), found
+    return PRE_CODE_RE.sub(repl, html)
 
 
 def _is_relative_url(url: str) -> bool:
@@ -145,12 +155,18 @@ def _rewrite_relative_urls(html: str, current_rel: str) -> str:
     return ATTR_RE.sub(repl, html)
 
 
-def render_markdown(text: str, *, fallback_title: str, current_rel: str = "") -> MarkdownPage:
+def render_markdown(
+    text: str,
+    *,
+    fallback_title: str,
+    current_rel: str = "",
+    mermaid: MermaidRenderer | None = None,
+) -> MarkdownPage:
     fm, body = parse_frontmatter(text)
     html = cmarkgfm.github_flavored_markdown_to_html(body, options=OPTS)
     html = _add_ids(html)
-    html, has_mermaid = _rewrite_mermaid(html)
     if current_rel:
         html = _rewrite_relative_urls(html, current_rel)
+    html = _rewrite_mermaid(html, mermaid)
     title = fm.title or fallback_title
-    return MarkdownPage(body=body, frontmatter=fm, html=html, title=title, has_mermaid=has_mermaid)
+    return MarkdownPage(body=body, frontmatter=fm, html=html, title=title)

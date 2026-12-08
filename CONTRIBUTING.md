@@ -12,6 +12,7 @@ MRKutils/
   docs/
     frontmatter-spec.md     # S1 schema + V2 policy + modular rule contract
     markdown-profile.md     # shared GFM/extension contract
+    ideas/                  # proposed/done ideas; status in filename suffix
   MRKcompile/               # Markdown -> PDF pipeline (pandoc + typst + lua)
   MRKview/                  # browser-based GFM viewer (Python)
   MRKverify/                # frontmatter validator/helpers (Python)
@@ -28,7 +29,7 @@ MRKutils/
 5. **Determinism and caching.** Derived outputs/caches are reproducible and versioned where relevant; caches/outputs are git-ignored.
 6. **Portable paths / overridable defaults.** Prefer relative paths; expose env/config overrides for machine-specific locations.
 7. **Small, single-purpose tools.** Each tool is independently runnable with a stable CLI and focused tests.
-8. **No MDX / no TeX-engine ecosystem.** Browser-side JS is allowed only as vendored, pinned infrastructure (live reload/Mermaid), not document format.
+8. **No MDX / no TeX-engine ecosystem.** Browser-side JS is allowed only as viewer infrastructure (live reload), not document format.
 
 ## Coherence duty
 

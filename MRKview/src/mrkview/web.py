@@ -9,6 +9,7 @@ from fastapi.responses import FileResponse, HTMLResponse, StreamingResponse
 
 from .config import ServeConfig, build_config
 from .markdown import render_markdown
+from .mermaid import MermaidRenderer
 from .render import render_empty, render_page
 from .site import Forbidden, NotFound, choose_default_doc, list_markdown_docs, read_markdown, resolve_asset
 from .watch import ChangeBroker, watch_root
@@ -18,12 +19,18 @@ STATIC_DIR = Path(__file__).resolve().parent / "static"
 
 def create_app(config: ServeConfig) -> FastAPI:
     broker = ChangeBroker()
-    mermaid_path = STATIC_DIR / "mermaid.min.js"
+    mermaid = MermaidRenderer(
+        cache_dir=config.cache_dir,
+        mmdc=config.mmdc,
+        timeout=config.mermaid_timeout,
+    )
+
+    theme_path = STATIC_DIR / "theme.css"
     try:
-        mermaid_version = int(mermaid_path.stat().st_mtime)
+        theme_version = int(theme_path.stat().st_mtime)
     except OSError:
-        mermaid_version = 0
-    mermaid_url = f"/static/mermaid.min.js?v={mermaid_version}"
+        theme_version = 0
+    theme_url = f"/static/theme.css?v={theme_version}"
 
     @asynccontextmanager
     async def lifespan(_app: FastAPI):
@@ -46,6 +53,17 @@ def create_app(config: ServeConfig) -> FastAPI:
             raise HTTPException(status_code=404)
         return FileResponse(path, headers={"Cache-Control": "public, max-age=31536000, immutable"})
 
+    @app.get("/diagram/{name}")
+    async def diagram(name: str):
+        path = mermaid.resolve(name)
+        if path is None:
+            raise HTTPException(status_code=404)
+        return FileResponse(
+            path,
+            media_type="image/svg+xml",
+            headers={"Cache-Control": "public, max-age=31536000, immutable"},
+        )
+
     @app.get("/events")
     async def events():
         async def gen():
@@ -60,12 +78,16 @@ def create_app(config: ServeConfig) -> FastAPI:
         docs = list_markdown_docs(config)
         default = choose_default_doc(config, docs)
         if not default:
-            return HTMLResponse(render_empty(config.root_dir.name))
+            return HTMLResponse(render_empty(config.root_dir.name, theme_url=theme_url))
         rel, text = read_markdown(config, default)
-        page = render_markdown(text, fallback_title=Path(rel).name, current_rel=rel)
+        page = render_markdown(text, fallback_title=Path(rel).name, current_rel=rel, mermaid=mermaid)
         return HTMLResponse(
             render_page(
-                page=page, docs=docs, current=rel, root_name=config.root_dir.name, mermaid_url=mermaid_url
+                page=page,
+                docs=docs,
+                current=rel,
+                root_name=config.root_dir.name,
+                theme_url=theme_url,
             )
         )
 
@@ -78,10 +100,14 @@ def create_app(config: ServeConfig) -> FastAPI:
             raise HTTPException(status_code=404, detail=str(e)) from e
         except Forbidden as e:
             raise HTTPException(status_code=403, detail=str(e)) from e
-        page = render_markdown(text, fallback_title=Path(rel).name, current_rel=rel)
+        page = render_markdown(text, fallback_title=Path(rel).name, current_rel=rel, mermaid=mermaid)
         return HTMLResponse(
             render_page(
-                page=page, docs=docs, current=rel, root_name=config.root_dir.name, mermaid_url=mermaid_url
+                page=page,
+                docs=docs,
+                current=rel,
+                root_name=config.root_dir.name,
+                theme_url=theme_url,
             )
         )
 
@@ -100,7 +126,12 @@ def create_app(config: ServeConfig) -> FastAPI:
         # convenience: allow direct /foo.md and direct asset links relative to root
         if not full_path:
             return await index()
-        if full_path.startswith("view/") or full_path.startswith("asset/") or full_path.startswith("static/"):
+        if (
+            full_path.startswith("view/")
+            or full_path.startswith("asset/")
+            or full_path.startswith("static/")
+            or full_path.startswith("diagram/")
+        ):
             raise HTTPException(status_code=404)
         p = Path(full_path)
         if p.suffix.lower() in {".md", ".markdown"}:

@@ -23,6 +23,8 @@ PDF/
 **/PDF/
 .cache/
 **/.cache/
+.sass-cache/
+**/.sass-cache/
 resolved/
 **/resolved/
 

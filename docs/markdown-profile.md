@@ -16,7 +16,7 @@ This document defines the shared Markdown contract used by MRKutils tools. It is
 | Task lists | supported | `- [ ]` / `- [x]`. |
 | Tables (pipe tables) | supported | Standard pipe tables with `---` separator row. |
 | Fenced code blocks | supported | Language tag used for highlighting when available. |
-| Mermaid fences | supported | ` ```mermaid ` fences rendered as diagrams (compile: mmdc/PDF; view: browser mermaid). |
+| Mermaid fences | supported | ` ```mermaid ` fences rendered as diagrams (compile: `mmdc` → PDF; view: server-side `mmdc` → cached SVG). |
 | Local images/assets | supported | Relative paths resolved safely; compile rewrites for resolved tree. |
 | Remote images (`http(s)`) | supported | Compile downloads/caches; view may render directly (browser) but must not leak unsafe local files. |
 | YAML front matter | supported | Parsed per `docs/frontmatter-spec.md`; may be used for title/nav/metadata. |
@@ -39,10 +39,10 @@ MRKview may ignore compile directives visually or render them as plain text in v
 
 - MDX / JSX-in-Markdown.
 - TeX engine ecosystems (xelatex, katex runtime dependency as a required platform choice, etc.).
-- JavaScript-dependent document formats. JS is allowed only as vendored viewer infrastructure (live reload, Mermaid rendering), not in document content.
+- JavaScript-dependent document formats. JS is allowed only as viewer infrastructure (live reload), not in document content.
 
 ## Portability rules
 
 - Prefer relative asset paths.
-- Keep sources pristine; tools write derived output to ignored directories (`PDF/`, `.cache/`, `resolved/` when debugging).
+- Keep sources pristine; tools write derived output to ignored directories (`PDF/`, `.cache/`, `resolved/` when debugging). MRKview's diagram cache defaults to `~/.cache/mrkview/diagrams` and is overridable with `MRKVIEW_CACHE_DIR`.
 - Use one source of truth per concern (frontmatter spec, compile preamble/metadata, viewer config).

@@ -58,6 +58,7 @@ def list_markdown_docs(config: ServeConfig) -> list[str]:
         if any(part.startswith(".") or part in {"node_modules", "__pycache__", "PDF", "resolved"} for part in parts[:-1]):
             continue
         docs.append(rel)
+    docs.sort(key=lambda rel: (Path(rel).name.casefold(), rel))
     return docs
 
 
