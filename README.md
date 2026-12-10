@@ -6,11 +6,11 @@ This repo exists because plain Markdown is convenient to write and review, but r
 
 ## Tools
 
-| Tool | Purpose | Status |
-|---|---|---|
-| [`MRKcompile/`](MRKcompile/) | Markdown -> PDF pipeline (pandoc + Typst + Mermaid/Lua). | Working |
-| [`MRKview/`](MRKview/) | Browser-based GFM viewer (local preview, dir/file mode). | v1 |
-| [`MRKverify/`](MRKverify/) | Frontmatter validation / review workflow (S1 + V2 modular). | v1 (check) |
+| Tool | Purpose |
+|---|---|
+| [`MRKcompile/`](MRKcompile/) | Markdown -> PDF pipeline (pandoc + Typst + Mermaid/Lua).
+| [`MRKview/`](MRKview/) | Browser-based GFM viewer (local preview, dir/file mode).
+| [`MRKverify/`](MRKverify/) | Frontmatter validation / review workflow (S1 + V2 modular).
 
 ## Choices
 
@@ -30,6 +30,8 @@ Not endorsed ecosystems:
 - MDX (Markdown with JSX)
 
 > Reason: JS-heavy document formats add complexity and risk surface for documentation. Browser-side JS is allowed only as viewer infrastructure (live reload), not in document content.
+
+>! Note, even if i personally endore an eco system that doesn't mean i don't cratique how it's built or used, I won't assure that everything i endorse is used but it was a list of which I was seeing what can be done right and what can be done wrong (for my usecase ofc idk if it's also other's usecases will see in the future)
 
 ## Markdown profile
 
