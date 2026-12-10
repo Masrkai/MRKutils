@@ -17,6 +17,7 @@ This document defines the shared Markdown contract used by MRKutils tools. It is
 | Tables (pipe tables) | supported | Standard pipe tables with `---` separator row. |
 | Fenced code blocks | supported | Language tag used for highlighting when available. |
 | Mermaid fences | supported | ` ```mermaid ` fences rendered as diagrams (compile: `mmdc` → PDF; view: server-side `mmdc` → cached SVG). |
+| LaTeX-style math (`$...$`, `$$...$$`) | supported | Both tools read the LaTeX with pandoc. Compile: pandoc → Typst → PDF. View: pandoc → MathML, inlined into the page as selectable text (no images). |
 | Local images/assets | supported | Relative paths resolved safely; compile rewrites for resolved tree. |
 | Remote images (`http(s)`) | supported | Compile downloads/caches; view may render directly (browser) but must not leak unsafe local files. |
 | YAML front matter | supported | Parsed per `docs/frontmatter-spec.md`; may be used for title/nav/metadata. |
@@ -29,7 +30,6 @@ These are recognized by the MRKcompile pipeline:
 |---|---|
 | `/toc` | Expanded to Typst TOC by `directives_filter.lua` (also `toc: true` frontmatter). |
 | `/breakpage`, `/newpage`, `/pagebreak` | Expanded to Typst page break. |
-| LaTeX-style math (`$...$`, `$$...$$`) | Handled by pandoc/typst pipeline. |
 | Pandoc/Typst table conversion | Pipe tables converted to native Typst tables by `table_filter.lua`. |
 | Image path rewrite/caching | `asset_path_processor.sh`, `image_processor.sh`. |
 
@@ -38,7 +38,7 @@ MRKview may ignore compile directives visually or render them as plain text in v
 ## Out of scope
 
 - MDX / JSX-in-Markdown.
-- TeX engine ecosystems (xelatex, katex runtime dependency as a required platform choice, etc.).
+- TeX engine ecosystems (xelatex, katex runtime dependency as a required platform choice, etc.). Math uses pandoc's LaTeX-math reader: Typst renders the PDF, and the viewer inlines native MathML that the browser typesets with an OpenType math font. No TeX engine or browser-side math library is used.
 - JavaScript-dependent document formats. JS is allowed only as viewer infrastructure (live reload), not in document content.
 
 ## Portability rules

@@ -1,4 +1,4 @@
-{ lib, pythonPackages, mermaid-cli, makeWrapper }:
+{ lib, pythonPackages, mermaid-cli, pandoc, makeWrapper }:
 
 pythonPackages.buildPythonApplication {
   pname = "mrkview";
@@ -26,7 +26,7 @@ pythonPackages.buildPythonApplication {
   pythonImportsCheck = [ "mrkview" ];
 
   postFixup = ''
-    wrapProgram $out/bin/mrkview --prefix PATH : ${lib.makeBinPath [ mermaid-cli ]}
+    wrapProgram $out/bin/mrkview --prefix PATH : ${lib.makeBinPath [ mermaid-cli pandoc ]}
   '';
 
   meta = with lib; {

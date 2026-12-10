@@ -35,7 +35,7 @@ Not endorsed ecosystems:
 
 The shared contract is documented in [`docs/markdown-profile.md`](docs/markdown-profile.md).
 
-Baseline: GitHub-Flavored Markdown (GFM), with support/expectations for tables, task lists, anchors, fenced Mermaid blocks, local/remote images, and YAML front matter. Compile-specific extensions (`/toc`, page-break directives, pandoc/typst math/table handling) are documented there.
+Baseline: GitHub-Flavored Markdown (GFM), with support/expectations for tables, task lists, anchors, fenced Mermaid blocks, LaTeX math (`$...$`, `$$...$$`), local/remote images, and YAML front matter. Compile-specific extensions (`/toc`, page-break directives, pandoc/typst table handling) are documented there.
 
 ## Canonical workflow
 
@@ -47,7 +47,7 @@ Baseline: GitHub-Flavored Markdown (GFM), with support/expectations for tables, 
    uv run mrkview ../MRKcompile/testfiles --no-open
    ```
 
-   Mermaid blocks are rendered server-side and require `mmdc` (see [`MRKview/README.md`](MRKview/README.md)).
+     Mermaid blocks require `mmdc`; LaTeX math requires local `pandoc`, which converts it to MathML that is inlined as selectable text. Mermaid is rendered server-side to SVG (see [`MRKview/README.md`](MRKview/README.md)).
 
 3. **Compile PDF**:
 

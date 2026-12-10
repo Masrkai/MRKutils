@@ -23,6 +23,8 @@ class ServeConfig:
     cache_dir: Path
     mmdc: str = "mmdc"
     mermaid_timeout: int = 120
+    pandoc: str = "pandoc"
+    math_timeout: int = 60
 
     @property
     def watch_root(self) -> Path:
@@ -35,6 +37,8 @@ def build_config(
     cache_dir: str | Path | None = None,
     mmdc: str | None = None,
     mermaid_timeout: int | None = None,
+    pandoc: str | None = None,
+    math_timeout: int | None = None,
 ) -> ServeConfig:
     p = Path(target).expanduser().resolve()
     if not p.exists():
@@ -45,6 +49,11 @@ def build_config(
         timeout = mermaid_timeout
     else:
         timeout = int(os.environ.get("MRKVIEW_MMDC_TIMEOUT", "120"))
+    pandoc_bin = pandoc or os.environ.get("MRKVIEW_PANDOC") or "pandoc"
+    if math_timeout is not None:
+        math_wait = math_timeout
+    else:
+        math_wait = int(os.environ.get("MRKVIEW_MATH_TIMEOUT", "60"))
     if p.is_file():
         if p.suffix.lower() not in {".md", ".markdown"}:
             raise ValueError(f"not a markdown file: {p}")
@@ -56,6 +65,8 @@ def build_config(
             cache_dir=cache,
             mmdc=mmdc_bin,
             mermaid_timeout=timeout,
+            pandoc=pandoc_bin,
+            math_timeout=math_wait,
         )
     if p.is_dir():
         return ServeConfig(
@@ -66,5 +77,7 @@ def build_config(
             cache_dir=cache,
             mmdc=mmdc_bin,
             mermaid_timeout=timeout,
+            pandoc=pandoc_bin,
+            math_timeout=math_wait,
         )
     raise ValueError(f"unsupported target: {p}")

@@ -36,10 +36,13 @@ body {
   font: 15px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
   color: var(--fg);
   background: var(--bg);
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
 }
 
 header {
-  padding: 10px 16px;
+  padding: 8px 16px;
   border-bottom: 1px solid var(--border);
   display: flex;
   gap: 12px;
@@ -57,15 +60,19 @@ header {
     color: var(--muted);
     font-size: 13px;
   }
+
+  .meta {
+    margin-bottom: 0;
+  }
 }
 
 .layout {
   display: flex;
-  min-height: calc(100vh - 48px);
+  flex: 1;
 }
 
 nav {
-  width: 280px;
+  flex: 0 0 280px;
   border-right: 1px solid var(--border);
   padding: 12px;
   overflow: auto;
@@ -145,6 +152,7 @@ nav {
 
 main {
   flex: 1;
+  min-width: 0;
   padding: 24px 32px;
   max-width: 1100px;
 }
@@ -199,6 +207,27 @@ main {
     max-width: 100%;
   }
 
+  // Math is inlined as MathML by pandoc. The browser lays it out with an
+  // OpenType math font so it stays selectable text; the stack ends in the
+  // generic `math` family for platforms without one of the named fonts.
+  math {
+    font-family: "STIX Two Math", "DejaVu Math TeX Gyre", "Cambria Math", math;
+  }
+
+  math[display="block"] {
+    display: block;
+    font-size: 1.1em;
+    max-width: 100%;
+    margin: 1em auto;
+    overflow-x: auto;
+  }
+
+  // The TeX source is kept for copy/paste and accessibility; rendering uses the
+  // preceding MathML child of <semantics>.
+  math annotation {
+    display: none;
+  }
+
   figure.mermaid {
     margin: 1em 0;
     text-align: center;
@@ -209,7 +238,8 @@ main {
   }
 }
 
-.mermaid-error {
+.mermaid-error,
+.math-error {
   padding: 12px;
   border: 1px solid $danger;
   border-radius: 6px;
@@ -239,6 +269,8 @@ main {
 
   nav {
     width: auto;
+    flex: unset;
+    max-height: 35vh;
     border-right: 0;
     border-bottom: 1px solid var(--border);
   }

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 import re
 import sys
 from dataclasses import dataclass, field
@@ -9,6 +10,7 @@ import cmarkgfm
 import yaml
 from cmarkgfm.cmark import Options
 
+from .math import MathError, MathRenderer
 from .mermaid import MermaidError, MermaidRenderer
 
 OPTS = Options.CMARK_OPT_GITHUB_PRE_LANG | Options.CMARK_OPT_SMART | Options.CMARK_OPT_UNSAFE
@@ -18,6 +20,9 @@ TAG_RE = re.compile(r"<[^>]+>")
 PRE_CODE_RE = re.compile(r'<pre(?P<attrs>[^>]*)><code(?P<cattrs>[^>]*)>(?P<code>.*?)</code></pre>', re.DOTALL)
 LANG_RE = re.compile(r'\blang="([^"]+)"|\blanguage-([A-Za-z0-9_-]+)"')
 ATTR_RE = re.compile(r'''(?P<attr>(?:src|href))=(?P<q>["'])(?P<val>.*?)(?P=q)''')
+TAG_SPLIT_RE = re.compile(r"(<[^>]+>)")
+CODE_TAG_RE = re.compile(r"</?(?:pre|code)\b", re.IGNORECASE)
+MATH_RE = re.compile(r"\$\$(?P<display>.+?)\$\$|\$(?P<inline>[^$\n]+?)\$", re.DOTALL)
 
 
 @dataclass(slots=True)
@@ -99,6 +104,71 @@ def _rewrite_mermaid(html: str, mermaid: MermaidRenderer | None) -> str:
     return PRE_CODE_RE.sub(repl, html)
 
 
+async def _rewrite_math(html: str, math: MathRenderer | None) -> str:
+    if math is None:
+        return html
+
+    # 1. Collect all math expressions from text nodes
+    tasks_info: list[tuple[str, bool]] = []
+    code_depth = 0
+    for part in TAG_SPLIT_RE.split(html):
+        if not part:
+            continue
+        if part.startswith("<"):
+            if CODE_TAG_RE.match(part):
+                code_depth = max(0, code_depth - 1) if part.startswith("</") else code_depth + 1
+        elif not code_depth:
+            for m in MATH_RE.finditer(part):
+                display = m.group("display") is not None
+                raw = m.group("display") if display else m.group("inline")
+                expression = unescape(raw)
+                tasks_info.append((expression, display))
+
+    # 2. Deduplicate and render concurrently using asyncio.gather
+    unique_items = list(dict.fromkeys(tasks_info))
+    render_results: dict[tuple[str, bool], str | Exception] = {}
+
+    if unique_items:
+        async def render_one(expr: str, disp: bool):
+            try:
+                name = await math.render(expr, display=disp)
+                return (expr, disp), name
+            except MathError as exc:
+                return (expr, disp), exc
+
+        results = await asyncio.gather(*(render_one(expr, disp) for expr, disp in unique_items))
+        for key, res in results:
+            render_results[key] = res
+
+    # 3. Reconstruct HTML with rendered results
+    out: list[str] = []
+    code_depth = 0
+    for part in TAG_SPLIT_RE.split(html):
+        if not part:
+            continue
+        if part.startswith("<"):
+            if CODE_TAG_RE.match(part):
+                code_depth = max(0, code_depth - 1) if part.startswith("</") else code_depth + 1
+            out.append(part)
+        elif code_depth:
+            out.append(part)
+        else:
+            def repl(m: re.Match[str]) -> str:
+                display = m.group("display") is not None
+                raw = m.group("display") if display else m.group("inline")
+                expression = unescape(raw)
+                res = render_results.get((expression, display))
+                if isinstance(res, Exception):
+                    print(f"warning: {res}", file=sys.stderr)
+                    message = escape(str(res))
+                    return f'<span class="math-error" role="alert">Math render failed: {message}</span>'
+                # MathML is produced by our own pandoc process with all TeX text
+                # escaped, so it can be inserted directly as text in the DOM.
+                return res or ""
+            out.append(MATH_RE.sub(repl, part))
+    return "".join(out)
+
+
 def _is_relative_url(url: str) -> bool:
     u = url.strip()
     if not u:
@@ -155,12 +225,13 @@ def _rewrite_relative_urls(html: str, current_rel: str) -> str:
     return ATTR_RE.sub(repl, html)
 
 
-def render_markdown(
+async def render_markdown(
     text: str,
     *,
     fallback_title: str,
     current_rel: str = "",
     mermaid: MermaidRenderer | None = None,
+    math: MathRenderer | None = None,
 ) -> MarkdownPage:
     fm, body = parse_frontmatter(text)
     html = cmarkgfm.github_flavored_markdown_to_html(body, options=OPTS)
@@ -168,5 +239,6 @@ def render_markdown(
     if current_rel:
         html = _rewrite_relative_urls(html, current_rel)
     html = _rewrite_mermaid(html, mermaid)
+    html = await _rewrite_math(html, math)
     title = fm.title or fallback_title
     return MarkdownPage(body=body, frontmatter=fm, html=html, title=title)

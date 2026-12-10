@@ -9,6 +9,7 @@ from fastapi.responses import FileResponse, HTMLResponse, StreamingResponse
 
 from .config import ServeConfig, build_config
 from .markdown import render_markdown
+from .math import MathRenderer
 from .mermaid import MermaidRenderer
 from .render import render_empty, render_page
 from .site import Forbidden, NotFound, choose_default_doc, list_markdown_docs, read_markdown, resolve_asset
@@ -23,6 +24,11 @@ def create_app(config: ServeConfig) -> FastAPI:
         cache_dir=config.cache_dir,
         mmdc=config.mmdc,
         timeout=config.mermaid_timeout,
+    )
+    math = MathRenderer(
+        cache_dir=config.cache_dir,
+        pandoc=config.pandoc,
+        timeout=config.math_timeout,
     )
 
     theme_path = STATIC_DIR / "theme.css"
@@ -80,7 +86,7 @@ def create_app(config: ServeConfig) -> FastAPI:
         if not default:
             return HTMLResponse(render_empty(config.root_dir.name, theme_url=theme_url))
         rel, text = read_markdown(config, default)
-        page = render_markdown(text, fallback_title=Path(rel).name, current_rel=rel, mermaid=mermaid)
+        page = await render_markdown(text, fallback_title=Path(rel).name, current_rel=rel, mermaid=mermaid, math=math)
         return HTMLResponse(
             render_page(
                 page=page,
@@ -100,7 +106,7 @@ def create_app(config: ServeConfig) -> FastAPI:
             raise HTTPException(status_code=404, detail=str(e)) from e
         except Forbidden as e:
             raise HTTPException(status_code=403, detail=str(e)) from e
-        page = render_markdown(text, fallback_title=Path(rel).name, current_rel=rel, mermaid=mermaid)
+        page = await render_markdown(text, fallback_title=Path(rel).name, current_rel=rel, mermaid=mermaid, math=math)
         return HTMLResponse(
             render_page(
                 page=page,
@@ -131,6 +137,7 @@ def create_app(config: ServeConfig) -> FastAPI:
             or full_path.startswith("asset/")
             or full_path.startswith("static/")
             or full_path.startswith("diagram/")
+            or full_path.startswith("math/")
         ):
             raise HTTPException(status_code=404)
         p = Path(full_path)
